@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Talking Head Studio</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <a href="#" class="brand" id="nav-home">Talking Head Studio</a>
+      <nav class="side-nav" aria-label="Main navigation">
+        <button class="nav-tab active" data-tab="home">Overview</button>
+        <button class="nav-tab" data-tab="colab">
+          <span>Google Colab</span>
+          <span id="colab-badge" class="badge"></span>
+        </button>
+        <button class="nav-tab" data-tab="studio">Upload &amp; Studio</button>
+      </nav>
+      <div class="side-foot">
+        <span class="muted" id="engine-label">Engine: checking...</span>
+        <button id="side-stop-colab" class="btn-danger-sm" hidden>Stop Colab</button>
+      </div>
+    </aside>
+
+    <main>
+      <section id="home" class="landing">
+        <div class="hero">
+          <span class="pill">ARTalk + FLAME</span>
+          <h1>Drop in a voice. Get a face that says it.</h1>
+          <p class="lead">Upload a recording and generate a lip-synced 3D head video. Use the built-in FLAME model or bring your own <code>.pt</code> / rigged <code>.glb</code>.</p>
+          <div class="hero-actions">
+            <button id="start" class="btn-primary">Colab Setup &amp; Start</button>
+            <button id="go-studio" class="btn-secondary">Go to Upload &amp; Studio</button>
+          </div>
+        </div>
+
+        <div class="timeline-grid">
+          <article class="card step-card">
+            <span class="step-num">1</span>
+            <h3>Connect Colab</h3>
+            <p>Verify your Google Colab sign-in and FLAME license in the Colab Setup tab.</p>
+          </article>
+          <article class="card step-card">
+            <span class="step-num">2</span>
+            <h3>Add audio &amp; model</h3>
+            <p>Upload WAV, MP3, FLAC or OGG, pick a style, and optionally attach a custom <code>.pt</code> or <code>.glb</code>.</p>
+          </article>
+          <article class="card step-card">
+            <span class="step-num">3</span>
+            <h3>Watch &amp; download</h3>
+            <p>Follow live GPU stages as it renders, then play or download your MP4 right in the studio.</p>
+          </article>
+        </div>
+      </section>
+
+      <section id="colab" class="colab-page" hidden>
+        <div class="card panel colab-card">
+          <span class="pill">Google Colab (OAuth2)</span>
+          <h2>Google Account &amp; Runtime</h2>
+          <p class="muted">Sign in with your Google account in one click, pick a GPU, and verify your Colab CLI session. When ready, you can jump straight to Upload &amp; Studio.</p>
+          <div id="cb-auth" class="colab-box">
+            <p class="muted">Checking Colab CLI auth...</p>
+          </div>
+          <div id="cb-oauth-box" class="colab-box" hidden>
+            <p class="muted">Google Sign-In opened in a new tab (<a id="cb-oauth-link" target="_blank" rel="noopener noreferrer">re-open link</a>). Approve access, copy the authorization code, and paste it below:</p>
+            <div class="colab-actions">
+              <input id="cb-code" type="text" placeholder="Paste Google authorization code here..." class="grow-input">
+              <button id="cb-finish" class="btn-primary">Complete Sign-In</button>
+            </div>
+          </div>
+          <div class="field-row">
+            <label class="field grow-input">
+              <span>Accelerator / GPU</span>
+              <select id="cb-gpu"></select>
+            </label>
+          </div>
+          <div id="cb-sess" class="colab-box">
+            <p class="muted">Session status will appear here.</p>
+          </div>
+          <p id="colab-status-msg" class="hint" hidden></p>
+          <div class="colab-actions">
+            <button id="colab-btn" class="btn-primary">Start Colab &amp; Load Model</button>
+            <button id="colab-stop-btn" class="btn-danger">Stop Colab Session</button>
+          </div>
+          <pre id="colab-logs" class="console-box" hidden></pre>
+        </div>
+      </section>
+
+      <section id="studio" class="studio" hidden>
+      <div class="studio-grid">
+        <div class="card panel">
+          <h2>Create talking head</h2>
+          <label class="dropzone" id="audio-drop">
+            <span class="drop-title" id="audio-label">Choose audio file or drop it here</span>
+            <span class="drop-sub">WAV, MP3, FLAC or OGG</span>
+            <input id="file" type="file" accept=".wav,.mp3,.flac,.ogg">
+          </label>
+
+          <label class="field">
+            <span>Speaking style</span>
+            <select id="style">
+              <option value="natural_0" selected>Natural</option>
+              <option value="natural_1">Natural 2</option>
+              <option value="happy_0">Happy</option>
+              <option value="sad_0">Sad</option>
+              <option value="angry_0">Angry</option>
+            </select>
+          </label>
+
+          <details class="optional-box">
+            <summary>Optional custom model (.pt or .glb)</summary>
+            <div class="optional-fields">
+              <label class="field">
+                <span>Custom FLAME model (.pt) — defaults to built-in <code>FLAME_with_eye.pt</code></span>
+                <input id="flame" type="file" accept=".pt">
+              </label>
+              <p id="flame-status" class="hint" hidden></p>
+              <label class="field">
+                <span>Or rigged 3D avatar (.glb)</span>
+                <input id="avatar" type="file" accept=".glb">
+              </label>
+              <p id="avatar-status" class="hint" hidden></p>
+            </div>
+          </details>
+
+          <button id="send" class="btn-primary" disabled>Create video</button>
+        </div>
+
+        <div class="card panel output-panel">
+          <div id="state-idle" class="state-box">
+            <h3>Output preview</h3>
+            <p class="muted">Upload an audio clip on the left to start rendering on Colab GPU.</p>
+          </div>
+
+          <div id="state-progress" class="state-box" hidden>
+            <div class="progress-head">
+              <div class="spinner"></div>
+              <div>
+                <h3 id="stage">Uploading</h3>
+                <p id="time" class="muted"></p>
+              </div>
+            </div>
+            <ul class="checklist" id="checklist">
+              <li data-step="upload">Audio uploaded</li>
+              <li data-step="gpu">GPU ready</li>
+              <li data-step="motion">Creating face motion</li>
+              <li data-step="render">Rendering output</li>
+            </ul>
+            <pre id="studio-logs" class="console-box" hidden></pre>
+            <button id="cancel" class="btn-secondary" hidden>Cancel</button>
+          </div>
+
+          <div id="state-result" class="state-box" hidden>
+            <h3>Your talking avatar</h3>
+            <video id="video" controls playsinline></video>
+            <div id="viewer3d" hidden>
+              <canvas id="canvas3d"></canvas>
+              <audio id="audio3d" controls></audio>
+            </div>
+            <div class="result-actions">
+              <a id="download" class="btn-primary" download="talking-head.mp4">Download MP4</a>
+              <button class="btn-secondary again">Make another</button>
+            </div>
+          </div>
+
+          <div id="state-failed" class="state-box" hidden>
+            <h3>That did not work</h3>
+            <p id="error" class="hint bad"></p>
+            <button class="btn-secondary again">Try again</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="card recent-card" id="recent-wrap" hidden>
+        <h3>Recent renders</h3>
+        <ul id="recent-list" class="recent-list"></ul>
+      </div>
+    </section>
+  </main>
+  </div>
+
+  <dialog id="model-dialog" class="modal">
+    <h3 id="modal-title">Incompatible model</h3>
+    <p id="modal-msg" class="muted"></p>
+    <div class="modal-actions">
+      <button id="modal-ok" class="btn-primary">Choose different model</button>
+    </div>
+  </dialog>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

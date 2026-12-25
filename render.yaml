@@ -1,0 +1,31 @@
+services:
+  - type: web
+    name: talking-head-studio
+    runtime: docker
+    plan: starter
+    healthCheckPath: /api/health
+    disk:
+      name: lipsync-data
+      mountPath: /var/data
+      sizeGB: 5
+    envVars:
+      - key: ENGINE
+        value: colab
+      - key: AVATAR
+        value: mesh
+      - key: COLAB_AUTH
+        value: oauth2
+      - key: DATA_DIR
+        value: /var/data
+      - key: MAX_UPLOAD_MB
+        value: "20"
+      - key: MAX_AVATAR_MB
+        value: "50"
+      - key: MAX_AUDIO_SECONDS
+        value: "60"
+      - key: JOB_TTL_HOURS
+        value: "24"
+      - key: FLAME_LICENSE_ACCEPTED
+        value: "0"
+      - key: ADMIN_TOKEN
+        generateValue: true

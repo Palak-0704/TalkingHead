@@ -1,0 +1,3 @@
+-r requirements-dev.txt
+# Same version that already works on Windows in project-sem7. Needs Python 3.12 or newer.
+google-colab-cli==0.8.1
