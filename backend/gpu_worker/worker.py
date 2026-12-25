@@ -163,6 +163,7 @@ def _render_avatar(result, avatar_id, audio_path, out_path):
 def _compose_custom_avatar(flame_path, head_verts):
     """Apply ARTalk's animated 5023-vertex FLAME head onto a full character .pt (hair, body, colors)."""
     import torch
+    from scipy.spatial import cKDTree
 
     ckpt = torch.load(flame_path, map_location="cpu", weights_only=False)
     av = ckpt.get("avatar")
@@ -172,7 +173,7 @@ def _compose_custom_avatar(flame_path, head_verts):
     base_av = av["v"].detach().cpu().numpy().astype(np.float32)
     faces = av["f"].detach().cpu().numpy().astype(np.uint32)
     n_head = head_verts.shape[1]
-    if len(base_av) < n_head:
+    if len(base_av) < n_head or len(faces) == 0 or int(faces.max()) >= len(base_av):
         return None
 
     ref_head = base_av[:n_head]
@@ -186,10 +187,23 @@ def _compose_custom_avatar(flame_path, head_verts):
 
     part_id = av["part_id"].detach().cpu().numpy() if "part_id" in av else np.zeros(len(base_av), dtype=np.int64)
     hair_mask = part_id == 1
+    subdiv_head_mask = (part_id == 0) & (np.arange(len(base_av)) >= n_head)
+
+    # Interpolate FLAME displacement onto subdivided head vertices (3-NN inverse distance)
+    nn_idx = nn_w = None
+    if subdiv_head_mask.any():
+        dists, nn_idx = cKDTree(ref_head).query(base_av[subdiv_head_mask], k=3)
+        w = 1.0 / np.maximum(dists, 1e-6)
+        nn_w = (w / w.sum(axis=1, keepdims=True)).astype(np.float32)[..., None]
 
     frames = len(head_verts)
     out_verts = np.repeat(base_av[None], frames, axis=0)
     out_verts[:, :n_head] = head_verts
+    if nn_idx is not None:
+        head_deltas = head_verts - ref_head[None]
+        for i in range(frames):
+            out_verts[i, subdiv_head_mask] = base_av[subdiv_head_mask] + (head_deltas[i, nn_idx] * nn_w).sum(axis=1)
+
     if hair_mask.any() and rigid.sum() >= 4:
         hair_base = base_av[hair_mask] - ref_mean
         for i, hv in enumerate(head_verts):

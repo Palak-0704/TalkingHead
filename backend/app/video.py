@@ -13,7 +13,10 @@ LIGHT = np.array([0.3, 0.4, 0.87], dtype=np.float32)
 
 def render_frame(vertices, faces, center, scale, face_bgr=None, draw=DRAW):
     """Front view: x right, y up, z towards the viewer."""
-    points = (vertices - center) * scale
+    image = np.full((draw, draw, 3), BACKGROUND, dtype=np.uint8)
+    if len(faces) == 0:
+        return image if draw == SIZE else cv2.resize(image, (SIZE, SIZE), interpolation=cv2.INTER_AREA)
+    points = np.nan_to_num((vertices - center) * scale, copy=False)
     triangles = points[faces]
     normals = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
     normals /= np.linalg.norm(normals, axis=1, keepdims=True) + 1e-12
@@ -25,7 +28,6 @@ def render_frame(vertices, faces, center, scale, face_bgr=None, draw=DRAW):
     base_colors = face_bgr if face_bgr is not None else SKIN
     colors = (base_colors * shade[:, None]).astype(int).tolist()
 
-    image = np.full((draw, draw, 3), BACKGROUND, dtype=np.uint8)
     for i in np.argsort(triangles[..., 2].mean(axis=1)):  # far to near
         cv2.fillConvexPoly(image, screen[i], colors[i])
     if draw == SIZE:
