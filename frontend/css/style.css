@@ -234,17 +234,19 @@ video, #canvas3d {
 
 .recent-card { padding: 18px 24px; display: flex; flex-direction: column; gap: 10px; }
 .recent-list { list-style: none; padding: 0; margin: 0; display: flex; flex-wrap: wrap; gap: 10px; }
-.recent-list a {
-  display: inline-block;
-  padding: 6px 12px;
-  border-radius: 8px;
-  background: #F2F5FA;
-  border: 1px solid var(--border);
+.recent-item { display: inline-flex; align-items: center; border-radius: 8px; background: #F2F5FA; border: 1px solid var(--border); overflow: hidden; }
+.recent-item a {
+  padding: 6px 10px;
   color: var(--ink);
   text-decoration: none;
   font-size: 13px;
 }
-.recent-list a:hover { border-color: var(--accent); color: var(--accent); }
+.recent-item a:hover { color: var(--accent); }
+.recent-del {
+  border: 0; background: transparent; color: var(--muted); cursor: pointer;
+  padding: 6px 9px; font-weight: 700; font-size: 14px; border-left: 1px solid var(--border);
+}
+.recent-del:hover { background: #FDECEC; color: var(--bad); }
 
 .modal {
   border: 1px solid var(--border);

@@ -159,6 +159,19 @@ class Jobs:
             self._set(job_id, "failed", "Cancelled by user.")
             return "cancelled"
 
+    def delete(self, job_id: str) -> str:
+        """Delete a non-running job folder from disk. Returns 'deleted', 'not_found', or 'running'."""
+        with self.lock:
+            state = self.status(job_id)
+            if not state:
+                return "not_found"
+            if state["status"] == "running":
+                return "running"
+            if state["status"] == "queued":
+                self.cancelled.add(job_id)
+            shutil.rmtree(self.folder(job_id), ignore_errors=True)
+            return "deleted"
+
     def _work(self):
         while (job_id := self.queue.get()) is not None:
             with self.lock:

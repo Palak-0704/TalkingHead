@@ -47,17 +47,48 @@ function saveRecent(id, label) {
   renderRecent();
 }
 
-function renderRecent() {
-  const list = JSON.parse(localStorage.getItem("ths_recent") || "[]");
-  $("recent-wrap").hidden = list.length === 0;
+async function deleteJob(id) {
+  await request(`/api/jobs/${id}`, { method: "DELETE" });
+  const list = JSON.parse(localStorage.getItem("ths_recent") || "[]").filter((x) => x.id !== id);
+  localStorage.setItem("ths_recent", JSON.stringify(list));
+  if (location.hash.slice(1) === id) {
+    if (stopViewer) stopViewer();
+    history.replaceState(null, "", location.pathname);
+    $("video").removeAttribute("src");
+    $("audio3d").removeAttribute("src");
+    showOutput("state-idle");
+  }
+  await renderRecent();
+}
+
+async function renderRecent() {
+  const raw = JSON.parse(localStorage.getItem("ths_recent") || "[]");
+  const valid = [];
+  for (const item of raw) {
+    try {
+      const st = await request(`/api/jobs/${item.id}`);
+      if (st.status !== "failed") valid.push(item);
+    } catch {
+      // Prune deleted/404 jobs from Recent renders
+    }
+  }
+  localStorage.setItem("ths_recent", JSON.stringify(valid));
+  $("recent-wrap").hidden = valid.length === 0;
   $("recent-list").innerHTML = "";
-  for (const item of list) {
+  for (const item of valid) {
     const li = document.createElement("li");
+    li.className = "recent-item";
     const a = document.createElement("a");
     a.href = `#${item.id}`;
     a.textContent = item.label;
     a.onclick = () => { showView("studio"); follow(item.id).catch(fail); };
-    li.appendChild(a);
+    const del = document.createElement("button");
+    del.type = "button";
+    del.className = "recent-del";
+    del.title = "Delete render";
+    del.textContent = "×";
+    del.onclick = () => deleteJob(item.id).catch(fail);
+    li.append(a, del);
     $("recent-list").appendChild(li);
   }
 }
@@ -577,6 +608,13 @@ $("send").onclick = async () => {
     fail(error);
   }
 };
+
+if ($("delete-result")) {
+  $("delete-result").onclick = () => {
+    const id = location.hash.slice(1);
+    if (id) deleteJob(id).catch(fail);
+  };
+}
 
 document.querySelectorAll(".again").forEach((button) => {
   button.onclick = () => {

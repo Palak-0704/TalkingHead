@@ -52,6 +52,8 @@ def test_upload_to_mesh(client):
     assert len(client.get(f"/api/jobs/{job}/faces.bin").content) == meta["faces"] * 3 * 4
     assert client.get(f"/api/jobs/{job}/audio").content == wav(2)
     assert b"ftyp" in client.get(f"/api/jobs/{job}/video.mp4").content[:32]
+    assert client.delete(f"/api/jobs/{job}").status_code == 200
+    assert client.get(f"/api/jobs/{job}").status_code == 404
 
 
 def test_render_video_with_vertex_colors(tmp_path):
@@ -298,6 +300,8 @@ def test_custom_flame_pt_upload_and_validation(client, tmp_path):
     job = r_ok.json()["id"]
     assert wait(client, job)["status"] == "done"
     assert b"ftyp" in client.get(f"/api/jobs/{job}/video.mp4").content[:32]
+    assert client.delete(f"/api/jobs/{job}").status_code == 200
+    assert client.get(f"/api/jobs/{job}").status_code == 404
 
 
 def test_render_video_with_vertex_colors(tmp_path):

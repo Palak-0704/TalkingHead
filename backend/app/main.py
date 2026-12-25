@@ -177,12 +177,12 @@ def create_app(settings=None):
         return find(job_id)
 
     @app.delete("/api/jobs/{job_id}")
-    def cancel(job_id: str):
+    def remove(job_id: str):
         find(job_id)
-        outcome = jobs.cancel(job_id)
-        if outcome == "not_queued":
-            raise HTTPException(409, "Only queued jobs can be cancelled.")
-        return {"id": job_id, "status": "failed", "error": "Cancelled by user."}
+        outcome = jobs.delete(job_id)
+        if outcome == "running":
+            raise HTTPException(409, "Cannot delete a job while it is running.")
+        return {"id": job_id, "deleted": True}
 
     @app.get("/api/jobs/{job_id}/{name}")
     def result(job_id: str, name: str):
