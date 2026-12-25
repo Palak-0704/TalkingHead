@@ -49,8 +49,6 @@ function saveRecent(id, label) {
 
 async function deleteJob(id) {
   await request(`/api/jobs/${id}`, { method: "DELETE" });
-  const list = JSON.parse(localStorage.getItem("ths_recent") || "[]").filter((x) => x.id !== id);
-  localStorage.setItem("ths_recent", JSON.stringify(list));
   if (location.hash.slice(1) === id) {
     if (stopViewer) stopViewer();
     history.replaceState(null, "", location.pathname);
@@ -62,36 +60,65 @@ async function deleteJob(id) {
 }
 
 async function renderRecent() {
-  const raw = JSON.parse(localStorage.getItem("ths_recent") || "[]");
-  const valid = [];
-  for (const item of raw) {
-    try {
-      const st = await request(`/api/jobs/${item.id}`);
-      if (st.status !== "failed") valid.push(item);
-    } catch {
-      // Prune deleted/404 jobs from Recent renders
+  const tbody = $("recent-body");
+  if (!tbody) return;
+  try {
+    const res = await request("/api/jobs");
+    const jobs = res.jobs || [];
+    tbody.innerHTML = "";
+    if (!jobs.length) {
+      const tr = document.createElement("tr");
+      tr.innerHTML = `<td colspan="5" class="muted">No outputs yet.</td>`;
+      tbody.appendChild(tr);
+      return;
     }
-  }
-  localStorage.setItem("ths_recent", JSON.stringify(valid));
-  $("recent-wrap").hidden = valid.length === 0;
-  $("recent-list").innerHTML = "";
-  for (const item of valid) {
-    const li = document.createElement("li");
-    li.className = "recent-item";
-    const a = document.createElement("a");
-    a.href = `#${item.id}`;
-    a.textContent = item.label;
-    a.onclick = () => { showView("studio"); follow(item.id).catch(fail); };
-    const del = document.createElement("button");
-    del.type = "button";
-    del.className = "recent-del";
-    del.title = "Delete render";
-    del.textContent = "×";
-    del.onclick = () => deleteJob(item.id).catch(fail);
-    li.append(a, del);
-    $("recent-list").appendChild(li);
+    for (const j of jobs) {
+      const tr = document.createElement("tr");
+      const type = j.rigged ? "Rigged .glb" : j.has_flame ? "Custom .pt" : "FLAME mesh";
+      const tdId = document.createElement("td");
+      tdId.innerHTML = `<code>${j.id.slice(0, 8)}</code>`;
+      const tdType = document.createElement("td");
+      tdType.textContent = type;
+      const tdStyle = document.createElement("td");
+      tdStyle.textContent = j.style || "natural_0";
+      const tdStatus = document.createElement("td");
+      tdStatus.innerHTML = `<span class="status-pill ${j.status}">${j.status}</span>`;
+
+      const tdAct = document.createElement("td");
+      tdAct.className = "table-actions";
+      if (j.status === "done") {
+        const openBtn = document.createElement("button");
+        openBtn.type = "button";
+        openBtn.className = "btn-secondary btn-sm";
+        openBtn.textContent = "Open";
+        openBtn.onclick = () => { location.hash = j.id; follow(j.id).catch(fail); };
+        tdAct.appendChild(openBtn);
+        if (j.has_video) {
+          const dl = document.createElement("a");
+          dl.className = "btn-secondary btn-sm";
+          dl.href = `/api/jobs/${j.id}/video.mp4`;
+          dl.download = `talking-head-${j.id.slice(0, 8)}.mp4`;
+          dl.textContent = "MP4";
+          tdAct.appendChild(dl);
+        }
+      }
+      const delBtn = document.createElement("button");
+      delBtn.type = "button";
+      delBtn.className = "btn-danger btn-sm";
+      delBtn.textContent = "Delete";
+      delBtn.disabled = j.status === "running";
+      delBtn.onclick = () => deleteJob(j.id).catch(fail);
+      tdAct.appendChild(delBtn);
+
+      tr.append(tdId, tdType, tdStyle, tdStatus, tdAct);
+      tbody.appendChild(tr);
+    }
+  } catch {
+    tbody.innerHTML = `<tr><td colspan="5" class="muted">Could not load outputs.</td></tr>`;
   }
 }
+
+if ($("refresh-jobs")) $("refresh-jobs").onclick = () => renderRecent();
 
 function updateChecklist(stageText) {
   const s = (stageText || "").toLowerCase();
@@ -272,6 +299,7 @@ async function follow(id) {
     $("video").src = $("download").href = `/api/jobs/${id}/video.mp4`;
     showOutput("state-result");
   }
+  renderRecent();
 }
 
 function fail(error) {
@@ -601,8 +629,8 @@ $("send").onclick = async () => {
   showOutput("state-progress");
   try {
     const { id } = await request("/api/jobs", { method: "POST", body: data });
-    saveRecent(id, `${audioFile.name} (${$("style").options[$("style").selectedIndex].text})`);
     location.hash = id;
+    renderRecent();
     await follow(id);
   } catch (error) {
     fail(error);

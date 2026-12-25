@@ -182,9 +182,25 @@
         </div>
       </div>
 
-      <div class="card recent-card" id="recent-wrap" hidden>
-        <h3>Recent renders</h3>
-        <ul id="recent-list" class="recent-list"></ul>
+      <div class="card recent-card" id="recent-wrap">
+        <div class="recent-head">
+          <h3>Outputs</h3>
+          <button id="refresh-jobs" class="btn-secondary btn-sm">Refresh</button>
+        </div>
+        <div class="table-wrap">
+          <table class="jobs-table">
+            <thead>
+              <tr>
+                <th>Job ID</th>
+                <th>Type</th>
+                <th>Style</th>
+                <th>Status</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="recent-body"></tbody>
+          </table>
+        </div>
       </div>
     </section>
   </main>

@@ -150,6 +150,10 @@ def create_app(settings=None):
         data = _read_limited(flame_model, settings.max_avatar_mb, "FLAME model")
         return inspect_pt(data)
 
+    @app.get("/api/jobs")
+    def list_jobs():
+        return {"jobs": jobs.list_all()}
+
     @app.post("/api/jobs", status_code=202)
     def create(
         audio: UploadFile,

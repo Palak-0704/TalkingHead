@@ -96,6 +96,25 @@ class Jobs:
             except (OSError, ValueError):
                 return None
 
+    def list_all(self) -> list[dict]:
+        """List all jobs on disk, newest first."""
+        items = []
+        for folder in sorted(self.root.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
+            if not folder.is_dir():
+                continue
+            st = self.status(folder.name)
+            if not st:
+                continue
+            style_file = folder / "style.txt"
+            items.append({
+                **st,
+                "has_flame": (folder / "flame.pt").is_file(),
+                "has_video": (folder / "video.mp4").is_file(),
+                "style": style_file.read_text().strip() if style_file.is_file() else "natural_0",
+                "created_at": int(folder.stat().st_mtime),
+            })
+        return items
+
     def _set(self, job_id, status, error=None, stage=None):
         folder = self.folder(job_id)
         temp = folder / "status.tmp"
